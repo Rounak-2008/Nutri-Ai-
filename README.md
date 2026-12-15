@@ -39,12 +39,9 @@ Nutri-Ai-/
    cd Nutri-Ai-
    ```
 
-2. **Add your Gemini API key**
-   Open `core.js` and set your Google AI Studio API key on line 4:
-   ```js
-   const API_KEY = 'YOUR_GEMINI_API_KEY';
-   ```
-   > **Note:** Never commit your personal API key to a public repository.
+2. **Configure your Gemini API key (Optional)**
+   - **In-Browser (Recommended):** Click the **API Key** button in the top-right header to store your Google AI Studio Gemini key locally in `localStorage`.
+   - **Offline Mode:** Leave the key blank to use the built-in calibrated local nutrition estimator immediately with zero external API calls.
 
 3. **Run a local web server**
    Because the app uses ES Modules (`type="module"`), serve it over HTTP rather than opening `index.html` directly via `file://`:
