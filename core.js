@@ -212,8 +212,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function identifyFoodFromImage(file, description) {
   try {
-      // If we have an image file, use Gemini API to analyze it
-      if (file && file.type.startsWith('image/')) {
+      // If we have an image file and an API key, use Gemini API to analyze it
+      if (file && file.size > 0 && file.type && file.type.startsWith('image/')) {
+          if (!getActiveApiKey()) {
+              if (description && description.trim() !== '') {
+                  return description.trim();
+              }
+              throw new Error('Add a food description or click "API Key" in the header to enable image recognition.');
+          }
           // Check file size
           if (file.size > 20 * 1024 * 1024) { // 20MB limit
               console.warn('Image file is too large, may cause issues with API');
