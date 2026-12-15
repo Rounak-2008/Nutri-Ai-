@@ -29,13 +29,13 @@ async function analyzeFood() {
       const directFoodInput = formData.get('direct-food-input');
       const selectedFoodItem = formData.get('food-selector');
       
-      // Get serving size input (default to 100g if not provided)
-      const servingSizeInput = formData.get('serving-size');
-      const servingSize = servingSizeInput && !isNaN(parseFloat(servingSizeInput)) 
-          ? parseFloat(servingSizeInput) 
+      // Get serving size input (support both serving_size/unit and serving-size/serving-unit)
+      const servingSizeInput = formData.get('serving_size') || formData.get('serving-size');
+      const servingSize = servingSizeInput && !isNaN(parseFloat(servingSizeInput)) && parseFloat(servingSizeInput) > 0
+          ? parseFloat(servingSizeInput)
           : 100; // Default to 100g
       
-      const servingUnit = formData.get('serving-unit') || 'g';
+      const servingUnit = formData.get('unit') || formData.get('serving-unit') || 'g';
       
       // Show loading state
       const resultDiv = document.getElementById('result');
@@ -380,21 +380,18 @@ async function identifyFoodFromImage(file, description) {
 }
 
 async function getNutritionalData(foodName, servingSize = 100, servingUnit = 'g') {
-  // Try to get nutritional data from Gemini API first
-  try {
-    console.log(`Getting nutritional data for: ${foodName} (${servingSize}${servingUnit})`);
-    
-    // Call Gemini API for nutritional data
-    const nutritionData = await getNutritionalDataFromGemini(foodName, servingSize, servingUnit);
-    
-    // If we got valid data from Gemini, return it
-    if (nutritionData && Object.keys(nutritionData).length > 0) {
-      console.log("Using Gemini nutritional data");
-      return nutritionData;
+  // Try to get nutritional data from Gemini API first (only if API_KEY is configured)
+  if (API_KEY && API_KEY.trim() !== '') {
+    try {
+      console.log(`Getting nutritional data for: ${foodName} (${servingSize}${servingUnit})`);
+      const nutritionData = await getNutritionalDataFromGemini(foodName, servingSize, servingUnit);
+      if (nutritionData && Object.keys(nutritionData).length > 0) {
+        console.log("Using Gemini nutritional data");
+        return nutritionData;
+      }
+    } catch (error) {
+      console.warn("Gemini API unavailable, using local nutrition estimator:", error.message);
     }
-  } catch (error) {
-    console.error("Error getting nutritional data from Gemini:", error);
-    // Continue to fallback methods
   }
   
   // Helper function to identify if a dish is a combination
@@ -711,19 +708,20 @@ async function getNutritionalData(foodName, servingSize = 100, servingUnit = 'g'
           };
       }
       
-      // Scale values based on serving size if not 100g
-      if (servingSize !== 100 && servingUnit === 'g') {
-          const scaleFactor = servingSize / 100;
-          
-          baseNutrition.calories *= scaleFactor;
-          baseNutrition.protein *= scaleFactor;
-          baseNutrition.fat *= scaleFactor;
-          baseNutrition.carbs *= scaleFactor;
-          baseNutrition.fiber_g *= scaleFactor;
-          baseNutrition.sugar_g *= scaleFactor;
-          baseNutrition.sodium_mg *= scaleFactor;
-          baseNutrition.quantity_g = servingSize;
-      }
+      // Convert serving unit to approximate grams and scale relative to baseline portion
+      const unitToGrams = { g: 1, oz: 28.35, cup: 200, piece: 50 };
+      const gramsEquivalent = servingSize * (unitToGrams[servingUnit] || 1);
+      const baseGrams = (baseNutrition.quantity_g && baseNutrition.quantity_g >= 150) ? baseNutrition.quantity_g : 200;
+      const scaleFactor = gramsEquivalent / baseGrams;
+
+      baseNutrition.calories = Math.round(baseNutrition.calories * scaleFactor);
+      baseNutrition.protein = Math.round(baseNutrition.protein * scaleFactor * 10) / 10;
+      baseNutrition.fat = Math.round(baseNutrition.fat * scaleFactor * 10) / 10;
+      baseNutrition.carbs = Math.round(baseNutrition.carbs * scaleFactor * 10) / 10;
+      baseNutrition.fiber_g = Math.round(baseNutrition.fiber_g * scaleFactor * 10) / 10;
+      baseNutrition.sugar_g = Math.round(baseNutrition.sugar_g * scaleFactor * 10) / 10;
+      baseNutrition.sodium_mg = Math.round(baseNutrition.sodium_mg * scaleFactor);
+      baseNutrition.quantity_g = Math.round(gramsEquivalent);
       
       return baseNutrition;
   } catch (error) {
