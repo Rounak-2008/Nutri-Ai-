@@ -1,8 +1,18 @@
 // core.js - NutriAI Estimator Core Functionality
 
-// API Configuration (Replace with your actual API key and endpoint)
-const API_KEY = ''; // Replace with your actual API key.
+// API Configuration (reads from browser localStorage first, or fallback constant)
+const API_KEY = ''; // Optional: set a default key or configure via the in-app API Key button.
 const API_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+
+function getActiveApiKey() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const saved = localStorage.getItem('nutriai_gemini_key');
+      if (saved && saved.trim() !== '') return saved.trim();
+    }
+  } catch (_) {}
+  return API_KEY && API_KEY.trim() !== '' ? API_KEY.trim() : '';
+}
 
 // Helper function to convert an image file to base64.
 async function fileToBase64(file) {
@@ -299,7 +309,7 @@ async function identifyFoodFromImage(file, description) {
           
           try {
               // Call the Gemini API with timeout
-              const response = await fetch(`${API_ENDPOINT}?key=${API_KEY}`, {
+              const response = await fetch(`${API_ENDPOINT}?key=${getActiveApiKey()}`, {
                   method: 'POST',
                   headers: {
                       'Content-Type': 'application/json'
@@ -380,8 +390,9 @@ async function identifyFoodFromImage(file, description) {
 }
 
 async function getNutritionalData(foodName, servingSize = 100, servingUnit = 'g') {
-  // Try to get nutritional data from Gemini API first (only if API_KEY is configured)
-  if (API_KEY && API_KEY.trim() !== '') {
+  // Try to get nutritional data from Gemini API first (only if an API key is configured)
+  const activeKey = getActiveApiKey();
+  if (activeKey) {
     try {
       console.log(`Getting nutritional data for: ${foodName} (${servingSize}${servingUnit})`);
       const nutritionData = await getNutritionalDataFromGemini(foodName, servingSize, servingUnit);
@@ -853,7 +864,7 @@ async function getNutritionalDataFromGemini(foodName, servingSize = 100, serving
     };
 
     // Call the Gemini API
-    const response = await fetch(`${API_ENDPOINT}?key=${API_KEY}`, {
+    const response = await fetch(`${API_ENDPOINT}?key=${getActiveApiKey()}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

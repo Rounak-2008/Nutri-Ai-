@@ -49,6 +49,28 @@ document.addEventListener('DOMContentLoaded', () => {
             "Make sure your entire dish is visible in the photo for accurate analysis."
         ];
         
+        // --- In-App Gemini API Key Button ---
+        const apiKeyBtn = document.getElementById('api-key-button');
+        if (apiKeyBtn) {
+            apiKeyBtn.addEventListener('click', () => {
+                const current = localStorage.getItem('nutriai_gemini_key') || '';
+                const input = prompt(
+                    'Enter your Google Gemini API Key (stored locally in your browser; leave blank to use offline mode):',
+                    current
+                );
+                if (input !== null) {
+                    const trimmed = input.trim();
+                    if (trimmed) {
+                        localStorage.setItem('nutriai_gemini_key', trimmed);
+                        alert('Gemini API key saved locally! Live AI analysis is now enabled.');
+                    } else {
+                        localStorage.removeItem('nutriai_gemini_key');
+                        alert('API key cleared. Switched to offline local estimator mode.');
+                    }
+                }
+            });
+        }
+
         // --- Header Scroll Effect ---
         window.addEventListener('scroll', () => {
             if (window.scrollY > 10) {
